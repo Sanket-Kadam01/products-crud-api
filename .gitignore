@@ -1,0 +1,22 @@
+## Ignore Visual Studio & IDE local caches
+.vs/
+.idea/
+*.user
+*.suo
+*.sln.docstates
+
+## Ignore build output folders
+**/bin/
+**/obj/
+
+## Ignore published outputs
+publish/
+dist/
+
+## Ignore application logs
+**/Logs/
+*.log
+
+## Ignore local user settings / secrets
+appsettings.Local.json
+*.local.json

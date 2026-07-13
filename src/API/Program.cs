@@ -1,0 +1,127 @@
+using System;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.ResponseCompression;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.EntityFrameworkCore;
+using Serilog;
+using API.Extensions;
+using Infrastructure.Extensions;
+
+Log.Logger = new LoggerConfiguration()
+    .WriteTo.Console()
+    .CreateBootstrapLogger();
+
+try
+{
+    Log.Information("Starting web application");
+
+    var builder = WebApplication.CreateBuilder(args);
+
+    // Use Serilog for structured logging
+    builder.Host.UseSerilog((context, services, configuration) => configuration
+        .ReadFrom.Configuration(context.Configuration)
+        .ReadFrom.Services(services));
+
+    // Add infrastructure and database services (DbContext and repositories)
+    builder.Services.AddInfrastructureServices(builder.Configuration);
+
+    // Add application services (AutoMapper, FluentValidation, and Business services)
+    builder.Services.AddApplicationServices();
+
+    // Add JWT Authentication services
+    builder.Services.AddAuthServices(builder.Configuration);
+
+    // Configure Response Compression
+    builder.Services.AddResponseCompression(options =>
+    {
+        options.EnableForHttps = true;
+    });
+
+    // Configure CORS Policy
+    builder.Services.AddCors(options =>
+    {
+        options.AddPolicy("CorsPolicy", policy =>
+        {
+            policy.AllowAnyOrigin()
+                  .AllowAnyHeader()
+                  .AllowAnyMethod();
+        });
+    });
+
+    // Add controllers support
+    builder.Services.AddControllers();
+
+    // Configure Swagger with XML comments
+    builder.Services.AddSwaggerServices();
+
+    var app = builder.Build();
+
+    // Auto-apply database migrations on startup with a retry loop for container orchestration boot delays
+    using (var scope = app.Services.CreateScope())
+    {
+        var services = scope.ServiceProvider;
+        var logger = services.GetRequiredService<Microsoft.Extensions.Logging.ILogger<Program>>();
+        var context = services.GetRequiredService<Infrastructure.Data.ApplicationDbContext>();
+        
+        int retries = 6;
+        while (retries > 0)
+        {
+            try
+            {
+                logger.LogInformation("Checking database migrations...");
+                context.Database.Migrate();
+                logger.LogInformation("Database migrations verified and applied successfully.");
+                break;
+            }
+            catch (Exception ex)
+            {
+                retries--;
+                logger.LogWarning("SQL Server connection attempt failed. Retrying... {RetriesLeft} attempts left.", retries);
+                if (retries == 0)
+                {
+                    logger.LogError(ex, "Could not apply database migrations. Application might fail to run.");
+                    throw;
+                }
+                System.Threading.Thread.Sleep(5000); // Wait 5 seconds before retrying
+            }
+        }
+    }
+
+    // Enable response compression
+    app.UseResponseCompression();
+
+    // Enable Serilog Request Logging (logs every HTTP request automatically)
+    app.UseSerilogRequestLogging();
+
+    // Enable global custom exception handling middleware
+    app.UseCustomExceptionHandling();
+
+    // Configure HTTP pipeline
+    if (app.Environment.IsDevelopment())
+    {
+        app.UseSwagger();
+        app.UseSwaggerUI();
+    }
+    else
+    {
+        app.UseHttpsRedirection();
+    }
+
+    app.UseCors("CorsPolicy");
+
+    app.UseAuthentication();
+    app.UseAuthorization();
+
+    app.MapControllers();
+
+    app.Run();
+}
+catch (Exception ex) when (ex.GetType().Name != "HostAbortedException")
+{
+    Log.Fatal(ex, "Application terminated unexpectedly");
+}
+finally
+{
+    Log.CloseAndFlush();
+}

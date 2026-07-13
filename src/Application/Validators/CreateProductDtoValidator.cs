@@ -11,10 +11,6 @@ public class CreateProductDtoValidator : AbstractValidator<CreateProductDto>
             .NotEmpty().WithMessage("Product Name is required.")
             .MaximumLength(255).WithMessage("Product Name must not exceed 255 characters.");
 
-        RuleFor(p => p.CreatedBy)
-            .NotEmpty().WithMessage("Created By is required.")
-            .MaximumLength(100).WithMessage("Created By must not exceed 100 characters.");
-
         RuleForEach(p => p.Items).ChildRules(item =>
         {
             item.RuleFor(i => i.Quantity)

@@ -53,7 +53,8 @@ public class ProductsController : ControllerBase
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Create([FromBody] CreateProductDto createProductDto)
     {
-        var result = await _productService.CreateProductAsync(createProductDto);
+        var username = User.Identity?.Name ?? "AdminUser";
+        var result = await _productService.CreateProductAsync(createProductDto, username);
         return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
     }
 
@@ -65,7 +66,8 @@ public class ProductsController : ControllerBase
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Update(int id, [FromBody] UpdateProductDto updateProductDto)
     {
-        await _productService.UpdateProductAsync(id, updateProductDto);
+        var username = User.Identity?.Name ?? "AdminUser";
+        await _productService.UpdateProductAsync(id, updateProductDto, username);
         return Ok();
     }
 

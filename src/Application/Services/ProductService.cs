@@ -47,9 +47,10 @@ public class ProductService : IProductService
         return _mapper.Map<ProductDto>(product);
     }
 
-    public async Task<ProductDto> CreateProductAsync(CreateProductDto createProductDto)
+    public async Task<ProductDto> CreateProductAsync(CreateProductDto createProductDto, string createdBy)
     {
         var product = _mapper.Map<Product>(createProductDto);
+        product.CreatedBy = createdBy;
         product.CreatedOn = DateTime.UtcNow;
 
         // Clear any ID/FK tracking fields in mapped sub-items so SQL Server generates them correctly
@@ -68,7 +69,7 @@ public class ProductService : IProductService
         return _mapper.Map<ProductDto>(product);
     }
 
-    public async Task UpdateProductAsync(int id, UpdateProductDto updateProductDto)
+    public async Task UpdateProductAsync(int id, UpdateProductDto updateProductDto, string modifiedBy)
     {
         var product = await _unitOfWork.Products.GetByIdAsync(id, includeItems: true, asNoTracking: false);
         if (product == null)
@@ -78,7 +79,7 @@ public class ProductService : IProductService
 
         // Update main properties
         product.ProductName = updateProductDto.ProductName;
-        product.ModifiedBy = updateProductDto.ModifiedBy;
+        product.ModifiedBy = modifiedBy;
         product.ModifiedOn = DateTime.UtcNow;
 
         // Delete old items

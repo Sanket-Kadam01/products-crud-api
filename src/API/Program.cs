@@ -49,11 +49,17 @@ try
         });
     });
 
-    // Add controllers support
-    builder.Services.AddControllers();
+    // Add controllers support with global Validation Action Filter
+    builder.Services.AddControllers(options =>
+    {
+        options.Filters.Add<API.Filters.ValidationFilter>();
+    });
 
     // Configure Swagger with XML comments
     builder.Services.AddSwaggerServices();
+
+    // Register API Versioning services
+    builder.Services.AddVersioningServices();
 
     var app = builder.Build();
 

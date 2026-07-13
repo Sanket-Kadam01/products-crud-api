@@ -5,11 +5,14 @@ using Application.DTOs;
 using Application.Interfaces;
 using Application.Common;
 
+using Asp.Versioning;
+
 namespace API.Controllers;
 
 /// <summary>User authentication controller.</summary>
 [ApiController]
-[Route("api/v1/[controller]")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/[controller]")]
 [Produces("application/json")]
 public class AuthController : ControllerBase
 {

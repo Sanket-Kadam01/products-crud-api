@@ -17,19 +17,11 @@ public class ProductService : IProductService
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
-    private readonly IValidator<CreateProductDto> _createValidator;
-    private readonly IValidator<UpdateProductDto> _updateValidator;
 
-    public ProductService(
-        IUnitOfWork unitOfWork, 
-        IMapper mapper, 
-        IValidator<CreateProductDto> createValidator, 
-        IValidator<UpdateProductDto> updateValidator)
+    public ProductService(IUnitOfWork unitOfWork, IMapper mapper)
     {
         _unitOfWork = unitOfWork;
         _mapper = mapper;
-        _createValidator = createValidator;
-        _updateValidator = updateValidator;
     }
 
     public async Task<PagedResult<ProductDto>> GetPagedProductsAsync(int pageNumber, int pageSize)
@@ -57,15 +49,6 @@ public class ProductService : IProductService
 
     public async Task<ProductDto> CreateProductAsync(CreateProductDto createProductDto)
     {
-        var validationResult = await _createValidator.ValidateAsync(createProductDto);
-        if (!validationResult.IsValid)
-        {
-            var errors = validationResult.Errors
-                .GroupBy(e => e.PropertyName)
-                .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).ToArray());
-            throw new ValidationException(errors);
-        }
-
         var product = _mapper.Map<Product>(createProductDto);
         product.CreatedOn = DateTime.UtcNow;
 
@@ -87,15 +70,6 @@ public class ProductService : IProductService
 
     public async Task UpdateProductAsync(int id, UpdateProductDto updateProductDto)
     {
-        var validationResult = await _updateValidator.ValidateAsync(updateProductDto);
-        if (!validationResult.IsValid)
-        {
-            var errors = validationResult.Errors
-                .GroupBy(e => e.PropertyName)
-                .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).ToArray());
-            throw new ValidationException(errors);
-        }
-
         var product = await _unitOfWork.Products.GetByIdAsync(id, includeItems: true, asNoTracking: false);
         if (product == null)
         {

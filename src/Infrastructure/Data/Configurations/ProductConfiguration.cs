@@ -41,6 +41,10 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
             .WithOne(i => i.Product)
             .HasForeignKey(i => i.ProductId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        // Indexes for performance optimization on search and sorting
+        builder.HasIndex(p => p.ProductName);
+        builder.HasIndex(p => p.CreatedOn);
     }
 }
 

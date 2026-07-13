@@ -26,6 +26,9 @@ public class ItemConfiguration : IEntityTypeConfiguration<Item>
             .WithMany(p => p.Items)
             .HasForeignKey(i => i.ProductId)
             .IsRequired();
+
+        // Explicit index on the ProductId foreign key to optimize joins
+        builder.HasIndex(i => i.ProductId);
     }
 }
 

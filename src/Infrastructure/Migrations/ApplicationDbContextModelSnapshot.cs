@@ -73,6 +73,10 @@ namespace Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CreatedOn");
+
+                    b.HasIndex("ProductName");
+
                     b.ToTable("Product", (string)null);
                 });
 

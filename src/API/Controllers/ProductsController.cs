@@ -6,12 +6,14 @@ using Application.Common;
 using Application.DTOs;
 using Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
+using Asp.Versioning;
 
 namespace API.Controllers;
 
 /// <summary>Controller for managing Products and related Items.</summary>
 [ApiController]
-[Route("api/v1/[controller]")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/[controller]")]
 [Produces("application/json")]
 [Authorize]
 public class ProductsController : ControllerBase

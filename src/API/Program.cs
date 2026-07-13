@@ -8,9 +8,18 @@ using Serilog;
 using API.Extensions;
 using Infrastructure.Extensions;
 
-Log.Logger = new LoggerConfiguration()
-    .WriteTo.Console()
-    .CreateBootstrapLogger();
+if (AppDomain.CurrentDomain.FriendlyName.Contains("testhost"))
+{
+    Log.Logger = new LoggerConfiguration()
+        .WriteTo.Console()
+        .CreateLogger();
+}
+else
+{
+    Log.Logger = new LoggerConfiguration()
+        .WriteTo.Console()
+        .CreateBootstrapLogger();
+}
 
 try
 {
@@ -76,8 +85,16 @@ try
             try
             {
                 logger.LogInformation("Checking database migrations...");
-                context.Database.Migrate();
-                logger.LogInformation("Database migrations verified and applied successfully.");
+                if (context.Database.IsRelational())
+                {
+                    context.Database.Migrate();
+                    logger.LogInformation("Database migrations verified and applied successfully.");
+                }
+                else
+                {
+                    context.Database.EnsureCreated();
+                    logger.LogInformation("In-memory database created successfully.");
+                }
                 break;
             }
             catch (Exception ex)
